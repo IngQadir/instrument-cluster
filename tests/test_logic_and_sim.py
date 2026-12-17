@@ -143,6 +143,26 @@ def test_keyboard_driver_w_accelerates_s_brakes():
     assert sim.speed_kmh < 5
 
 
+def test_space_handbrake_stops_car_immediately_and_holds_it():
+    sim, drv = VehicleSim(), ManualDriver()
+    drv.inp.selector = "D"
+    for _ in range(250):  # hold W for 5 s
+        sim.step(0.02, drv.step(0.02, accel_pressed=True, brake_pressed=False))
+    v_before = sim.speed_kmh
+    assert v_before > 40
+    drv.toggle_handbrake()  # SPACE
+    sim.step(0.02, drv.step(0.02, accel_pressed=True, brake_pressed=False))
+    assert sim.speed_kmh < v_before  # braking starts in the very first step
+    assert sim.can_signals()["BCM_Body"]["ParkingBrake"] == 1
+    for _ in range(200):  # keep W pressed: the car must stop and stay stopped
+        sim.step(0.02, drv.step(0.02, accel_pressed=True, brake_pressed=False))
+    assert sim.speed_kmh == 0
+    drv.toggle_handbrake()  # SPACE again releases it
+    for _ in range(100):
+        sim.step(0.02, drv.step(0.02, accel_pressed=True, brake_pressed=False))
+    assert sim.speed_kmh > 5
+
+
 def test_park_lock_holds_car():
     sim = VehicleSim()
     for _ in range(200):

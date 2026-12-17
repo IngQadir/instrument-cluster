@@ -55,6 +55,7 @@ python -m cluster.app --demo    # automatic demo drive cycle
 | `P` `R` `N` `D` | gear selector. P and R only work below 5 km/h, like a real shift lock |
 | `Q` / `E` | left / right indicator (press again to switch off) |
 | `H` | high beam |
+| `SPACE` | handbrake: immediate full braking, car held at standstill (press again or `B` to release) |
 | `B` | parking brake |
 | `C` / `O` | seat belt / door (to test the warnings) |
 | `M` | switch between keyboard driving and the automatic demo |

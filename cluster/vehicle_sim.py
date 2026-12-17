@@ -241,8 +241,21 @@ class ManualDriver:
     def __init__(self):
         # start in P with the parking brake released: press D and W to drive off
         self.inp = DriverInput(selector="P", parking_brake=False)
+        self.handbrake = False  # SPACE: immediate full braking + parking brake
+
+    def toggle_handbrake(self) -> None:
+        """SPACE: pull the handbrake (full braking at once) or release it again."""
+        self.handbrake = not self.handbrake
+        self.inp.parking_brake = self.handbrake
+        if self.handbrake:
+            self.inp.throttle, self.inp.brake = 0.0, 1.0  # no ramp-up: brake now
 
     def step(self, dt: float, accel_pressed: bool, brake_pressed: bool) -> DriverInput:
+        if self.handbrake:
+            # throttle is cut and the brake stays fully applied until released
+            self.inp.throttle, self.inp.brake = 0.0, 1.0
+            self.inp.parking_brake = True
+            return self.inp
         rate = 1.5
         self.inp.throttle = clamp(self.inp.throttle + (rate if accel_pressed else -2 * rate) * dt, 0, 1)
         self.inp.brake = clamp(self.inp.brake + (rate if brake_pressed else -3 * rate) * dt, 0, 1)

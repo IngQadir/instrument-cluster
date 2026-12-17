@@ -1,6 +1,6 @@
 """Main loop: vehicle simulation -> CAN bus -> cluster receiver -> HMI.
 
-    python -m cluster.app                      # drive with the keyboard (W/S, Q/E, P/R/N/D)
+    python -m cluster.app                      # drive with the keyboard (W/S, SPACE, Q/E, P/R/N/D)
     python -m cluster.app --demo               # automatic demo drive
     python -m cluster.app --interface socketcan --channel vcan0       # use Linux vcan
     python -m cluster.app --interface socketcan --channel vcan0 --no-sim  # display only
@@ -22,7 +22,7 @@ from .signals import SignalStore
 from .vehicle_sim import DemoDriver, ManualDriver, VehicleSim
 
 HINT_AUTO = "M manual driving  |  F ABS bus fault  |  X engine fault  |  ESC quit"
-HINT_MANUAL = ("W gas  S brake  P/R/N/D gear  Q/E indicator  H high beam  B park brake  "
+HINT_MANUAL = ("W gas  S brake  SPACE handbrake  P/R/N/D gear  Q/E indicator  H high beam  B park brake  "
                "C belt  O door  |  M demo  F/X faults")
 SHIFT_LOCK_KMH = 5.0  # P and R are only accepted at (nearly) standstill
 
@@ -95,6 +95,7 @@ def main(argv=None) -> int:
                         if manual_mode:  # take over the current state smoothly
                             manual.inp.selector = sim.inp.selector
                             manual.inp.parking_brake = sim.inp.parking_brake
+                            manual.handbrake = False
                     elif k == pygame.K_f and tx:
                         tx.muted ^= {"ABS_VehicleSpeed"}
                     elif k == pygame.K_x:
@@ -111,8 +112,13 @@ def main(argv=None) -> int:
                             mi.turn_left, mi.turn_right = not mi.turn_left, False
                         elif k == pygame.K_e:
                             mi.turn_right, mi.turn_left = not mi.turn_right, False
+                        elif k == pygame.K_SPACE:
+                            manual.toggle_handbrake()
                         elif k == pygame.K_b:
-                            mi.parking_brake = not mi.parking_brake
+                            if manual.handbrake:  # B also releases the handbrake
+                                manual.toggle_handbrake()
+                            else:
+                                mi.parking_brake = not mi.parking_brake
                         elif k == pygame.K_h:
                             mi.high_beam = not mi.high_beam
                         elif k == pygame.K_c:
